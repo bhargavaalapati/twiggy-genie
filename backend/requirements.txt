@@ -12,3 +12,4 @@ httpx>=0.28
 pytest>=8.3
 pytest-asyncio>=0.25
 aiosqlite>=0.20
+mcp>=2.0

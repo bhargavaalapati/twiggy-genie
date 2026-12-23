@@ -464,7 +464,7 @@ async def preview_order_domain(db: AsyncSession, user: User) -> dict:
         "ttl_seconds": CONFIRMATION_TTL_SECONDS,
         "cart_summary": cart_view,
         "requires_high_value_confirm": high_value,
-        "delivery_address": f"{user.address}, {user.city}",
+        "delivery_address": user.address if user.city.lower() in user.address.lower() else f"{user.address}, {user.city}",
         "next_step": (
             f"Order exceeds ₹{HIGH_VALUE_THRESHOLD_INR}. Ask the user for explicit high-value confirmation, "
             "then call place_order with high_value_confirmed=true."

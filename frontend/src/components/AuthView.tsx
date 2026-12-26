@@ -20,7 +20,7 @@ export default function AuthView({ onAuthSuccess }: Props) {
   const [address, setAddress] = useState("Indiranagar, Bengaluru");
   const [diet, setDiet] = useState<UserProfile["diet"]>("veg");
   const [allergens, setAllergens] = useState<string[]>(["peanut"]);
-  const [budget, setBudget] = useState(500);
+  const [budgetInput, setBudgetInput] = useState("500");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -37,7 +37,7 @@ export default function AuthView({ onAuthSuccess }: Props) {
       const body =
         mode === "login"
           ? { email, password }
-          : { email, password, name, city, address, diet, allergens, default_budget: budget };
+          : { email, password, name, city, address, diet, allergens, default_budget: Math.min(50000, Math.max(50, parseInt(budgetInput, 10) || 500)) };
 
       const res = await apiFetch<{ token: string; user: UserProfile }>(endpoint, {
         method: "POST",
@@ -180,12 +180,13 @@ export default function AuthView({ onAuthSuccess }: Props) {
                 <div>
                   <label className="block text-slate-300 mb-1">Budget (₹)</label>
                   <input
-                    type="number"
-                    value={budget}
-                    min={50}
-                    onChange={(e) => setBudget(Number(e.target.value))}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2"
-                  />
+                      type="text"
+                      inputMode="numeric"
+                      value={budgetInput}
+                      onChange={(e) => setBudgetInput(e.target.value.replace(/\D/g, ""))}
+                      placeholder="500"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2"
+                    />
                 </div>
               </div>
 

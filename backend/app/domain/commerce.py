@@ -112,17 +112,13 @@ async def search_restaurants_domain(
         stmt = stmt.where(Restaurant.is_open.is_(True))
 
     restaurants = (await db.execute(stmt)).scalars().all()
-    q_norm = (query or "").strip().lower()
+    q_tokens = (query or "").strip().lower().split()
     results = []
 
     for r in restaurants:
         travel_min = calculate_travel_minutes(user.lat, user.lng, r.lat, r.lng)
-        rest_text_match = (
-            not q_norm
-            or q_norm in r.name.lower()
-            or q_norm in r.cuisine.lower()
-            or q_norm in (r.description_sanitized or "").lower()
-        )
+        rest_haystack = f"{r.name} {r.cuisine} {r.description_sanitized or ''}".lower()
+        rest_text_match = not q_tokens or all(tok in rest_haystack for tok in q_tokens)
 
         matching_dishes = []
         for d in r.dishes:
@@ -140,7 +136,7 @@ async def search_restaurants_domain(
             eta = d.prep_minutes + travel_min
             if max_eta_minutes is not None and eta > max_eta_minutes:
                 continue
-            if q_norm and not rest_text_match and q_norm not in d.name.lower():
+            if q_tokens and not rest_text_match and not all(tok in d.name.lower() for tok in q_tokens):
                 continue
 
             matching_dishes.append(
@@ -162,7 +158,7 @@ async def search_restaurants_domain(
         # Skip restaurants with no matching dishes when dish-level filters are active
         has_dish_filter = any(
             x is not None for x in (max_price, max_eta_minutes, min_spice, max_spice)
-        ) or (bool(q_norm) and not rest_text_match)
+        ) or (bool(q_tokens) and not rest_text_match)
         if has_dish_filter and not matching_dishes:
             continue
 

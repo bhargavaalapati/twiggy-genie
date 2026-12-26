@@ -54,6 +54,16 @@ def get_configured_providers() -> list[ProviderSpec]:
                 output_cost_per_1m=0.60,
             )
         )
+        providers.append(
+            ProviderSpec(
+                name="gemini-lite",
+                url="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+                api_key=settings.gemini_api_key.strip(),
+                model="gemini-2.5-flash-lite",
+                input_cost_per_1m=0.10,
+                output_cost_per_1m=0.40,
+            )
+        )
     if _is_valid_key(settings.groq_api_key):
         providers.append(
             ProviderSpec(
@@ -106,7 +116,7 @@ def _prepare_messages_for_provider(messages: list[dict[str, Any]], provider_name
         if m.get("role") == "assistant" and m.get("tool_calls"):
             if not m.get("content"):
                 m["content"] = None
-            if provider_name != "gemini":
+            if not provider_name.startswith("gemini"):
                 for tc in m["tool_calls"]:
                     tc.pop("extra_content", None)
         prepared.append(m)

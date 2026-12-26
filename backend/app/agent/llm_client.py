@@ -70,9 +70,9 @@ def get_configured_providers() -> list[ProviderSpec]:
                 name="groq",
                 url="https://api.groq.com/openai/v1/chat/completions",
                 api_key=settings.groq_api_key.strip(),
-                model="llama-3.3-70b-versatile",
-                input_cost_per_1m=0.59,
-                output_cost_per_1m=0.79,
+                model="openai/gpt-oss-120b",
+                input_cost_per_1m=0.33,
+                output_cost_per_1m=0.71,
             )
         )
     if _is_valid_key(settings.openrouter_api_key):
@@ -81,9 +81,9 @@ def get_configured_providers() -> list[ProviderSpec]:
                 name="openrouter",
                 url="https://openrouter.ai/api/v1/chat/completions",
                 api_key=settings.openrouter_api_key.strip(),
-                model="google/gemini-2.5-flash",
-                input_cost_per_1m=0.15,
-                output_cost_per_1m=0.60,
+                model="openrouter/free",
+                input_cost_per_1m=0.0,
+                output_cost_per_1m=0.0,
                 extra_headers={"HTTP-Referer": settings.frontend_url, "X-Title": "Twiggy Genie"},
             )
         )
@@ -144,7 +144,14 @@ class MultiProviderLLMClient:
         last_err: Exception | None = None
 
         async with httpx.AsyncClient(timeout=self.timeout_s) as client:
+            has_unsigned_tool_call = any(
+                m.get("role") == "assistant"
+                and any("extra_content" not in tc for tc in (m.get("tool_calls") or []))
+                for m in messages
+            )
             for spec in providers:
+                if spec.name == "gemini" and has_unsigned_tool_call:
+                    continue
                 for attempt in range(1, self.max_attempts_per_provider + 1):
                     start = time.perf_counter()
                     payload: dict[str, Any] = {

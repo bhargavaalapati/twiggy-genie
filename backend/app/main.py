@@ -73,7 +73,13 @@ async def mcp_bearer_auth_middleware(request: Request, call_next):
 # CORS added AFTER @app.middleware so CORS runs outermost (handles OPTIONS preflight before auth)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.frontend_url, "http://localhost:3000", "http://localhost:6274", "http://127.0.0.1:6274"],
+    allow_origins=[
+        settings.frontend_url.rstrip("/"),
+        "http://localhost:3000",
+        "http://localhost:6274",
+        "http://127.0.0.1:6274",
+    ],
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
